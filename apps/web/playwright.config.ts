@@ -89,5 +89,9 @@ export default defineConfig({
     timeout: 120_000,
     stdout: "ignore",
     stderr: "pipe",
+    // Mille ships dark, and companion-api.spec.ts asserts exactly that. An
+    // empty value also stops a developer's .env.local from switching it on,
+    // because Next never overrides a variable that is already defined.
+    env: { MILLE_ENABLED: "" },
   },
 });

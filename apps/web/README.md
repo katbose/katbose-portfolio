@@ -50,7 +50,10 @@ apps/web/
 │   │   └── markdown/         # the same essay, text/markdown
 │   ├── components/
 │   │   ├── sections/         # one component per section type
+│   │   ├── mille/            # Mille's cat, trigger, and lazily loaded dialog
 │   │   └── *.tsx             # shared primitives
+│   ├── api/companion/        # Mille's API routes (thin; off unless MILLE_ENABLED)
+│   ├── lib/companion/        # Mille's server logic; see docs/mille/
 │   └── data/
 │       ├── portfolio.json    # ← all content
 │       ├── posts.ts          # typed access to posts[]
@@ -206,6 +209,7 @@ bun --filter @katbose/web start       # next start -p 7000
 bun --filter @katbose/web typecheck   # tsc --noEmit
 bun --filter @katbose/web test        # bun test  (unit)
 bun --filter @katbose/web test:e2e    # playwright
+bun --filter @katbose/web mille:eval  # Mille retrieval evaluation (add --check to fail on misses)
 ```
 
 ## Testing
@@ -224,6 +228,9 @@ see [architecture](../../ARCHITECTURE.md).
 | `portfolio.schema.test.ts` | Content validation and invalid-data rejection |
 | `localTime.test.ts` | Timezone formatting and Markdown timestamp insertion |
 | `imageProps.test.ts` | Five behavioral tests for the public `getImageProps` API: responsive sizing, optimized URLs, remote thumbnails, SVGs and unoptimized images |
+| `lib/companion/*.test.ts` | Mille's API: request gate, quota and refunds, abuse controls, identity and context tokens, scope guard, retrieval over the real content, prompt delimiting |
+| `components/mille/companion-client.test.ts` | Mille's browser side: NDJSON reading across chunk boundaries, the conversation reducer, the cat's moods, the daily suggestion rotation, analytics event names, retries, and aborts |
+| `components/mille/fingerprint.test.ts` | The FingerprintJS id source: loaded once, time-boxed, failures and malformed ids dropped, pattern in step with the server |
 
 **End-to-end** — Playwright against a production build:
 
@@ -241,7 +248,9 @@ see [architecture](../../ARCHITECTURE.md).
 | `server-html.spec.ts` | Content and working font preloads in the server response |
 | `deferred-calendar.spec.ts` | Calendar loads only near the viewport |
 | `deferred-images.spec.ts` | Illustration sources load only near the viewport |
-| `visual.spec.ts` | Local desktop/mobile visual regression baselines |
+| `companion-api.spec.ts` | Mille's routes answer 404 while `MILLE_ENABLED` is unset |
+| `mille-ui.spec.ts` | Mille against a mocked API: the tucked tail and its 5 s wiggle, the once-a-session intro, reveal by hover, tap, and keyboard, reduced motion, the dialog's single lazy chunk, then the dialog (its size and place on desktop and phones, stream, links, follow-ups, the 3 → 2 → 1 → 0 countdown, refusals, failures, a press outside, analytics events, Turnstile retry, today's history, spent quota, Esc), and identity (a FingerprintJS id only without a cookie, nothing sent to FingerprintJS). Skips unless the build ran with `MILLE_ENABLED=1`; CI runs it in a second, flag-on pass |
+| `visual.spec.ts` | Local desktop/mobile visual regression baselines, with Mille masked; on flag-on builds, Mille's own states |
 | `fixtures.ts` | Shared setup |
 
 `playwright.config.ts` sets `reuseExistingServer: false`. Its port must be free;

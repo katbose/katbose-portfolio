@@ -126,6 +126,26 @@ jobs:
       - name: End-to-end tests
         run: bun run test:e2e
 
+      - name: Build with Mille
+        # Static pages read MILLE_ENABLED when they are built, so Mille's UI
+        # needs a build of its own. turbo.jsonc declares the variable, which
+        # makes this a fresh build rather than a replay of the one above.
+        run: bun run build
+        env:
+          MILLE_ENABLED: "1"
+
+      - name: Client JavaScript budgets with Mille
+        run: bun --filter @katbose/web bundle:report --check
+
+      - name: Mille end-to-end tests
+        # The suite's server keeps the flag off at runtime and these tests mock
+        # Mille's API, so all they need is the cat in the built pages. The spec
+        # skips when a build has no cat, so first prove this one has her.
+        working-directory: apps/web
+        run: |
+          grep -q 'Ask Mille' .next/server/app/index.html
+          bunx playwright test e2e/mille-ui.spec.ts --project=chromium
+
       - name: Upload Playwright report
         # actions/upload-artifact v7.0.1
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

@@ -91,3 +91,12 @@ lefthook-local.toml
 # are machine-local workflow, not project source — the same reason .ai-docs/
 # stays untracked. Root opencode.json (the generated MCP mirror) stays tracked.
 .opencode/
+
+# >>> efficient-context:start
+# Local files managed by the efficient-context plugin — do not commit.
+.efficient-context/
+.cursorignore
+CLAUDE.md
+efficient-context-checkpoint.md
+.efficient-context-checkpoint.md
+# <<< efficient-context:end

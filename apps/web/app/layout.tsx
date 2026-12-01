@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { preload } from "react-dom";
 import "./globals.css";
 import { DeferredAnalytics } from "./components/Analytics.client";
+import { MilleSlot } from "./components/mille/MilleSlot";
 import { OWNER_NAME, SITE_DESCRIPTION, SITE_URL } from "./data/siteMeta";
+import { isMilleEnabled } from "./lib/companion/config";
 import { ThemeProvider } from "./providers";
 
 export const metadata: Metadata = {
@@ -50,6 +52,8 @@ export default function RootLayout({
       </head>
       <body className="antialiased transition-colors duration-300">
         <ThemeProvider>{children}</ThemeProvider>
+        {/* Static pages read the flag at build time, so it is set per deployment. */}
+        {isMilleEnabled(process.env) && <MilleSlot />}
         {process.env.VERCEL === "1" && <DeferredAnalytics />}
       </body>
     </html>

@@ -57,6 +57,11 @@ body {
   animation: infinite-scroll 30s linear infinite;
 }
 
+/* The tech stack marquee starts once its section nears the viewport. */
+[data-visible="false"] .animate-infinite-scroll {
+  animation-play-state: paused;
+}
+
 /* Touch navigation uses a compositor animation instead of compiling a WebGL
    program for a small decorative background. */
 .water-sheen {

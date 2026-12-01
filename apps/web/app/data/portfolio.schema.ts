@@ -13,24 +13,26 @@
  * This schema closes that hole. It is the executable specification of what
  * valid content looks like.
  *
- * WHY IT IS A devDependency, NOT A RUNTIME ONE
- * --------------------------------------------
+ * WHY IT RUNS ONLY AT BUILD AND TEST TIME
+ * ---------------------------------------
  * The content is a local file committed to this repository, and `/` is fully
  * prerendered at build time (`○ Static` in the build output). Validating on
  * every server render would therefore prove nothing that validating once at
- * build time does not already prove — while adding a production dependency and
- * risking the schema being pulled into a client bundle.
+ * build time does not already prove — while risking the schema being pulled
+ * into a client bundle.
  *
  * So the runtime `zod` import here is reachable from exactly two places:
  *
  *   1. `portfolio.schema.test.ts`  — parses the real file plus invalid cases
  *   2. `bun run validate:content`  — the prebuild gate
  *
- * Application code must import from this module with `import type` only, which
- * TypeScript erases. Nothing here ever reaches a browser. If content later
- * moves to a CMS or any other source this program does not control, move `zod`
- * to `dependencies` and parse at that boundary — the schema itself is already
- * correct for that use.
+ * `zod` itself is a runtime dependency because the companion API validates
+ * untrusted request bodies with it (`app/lib/companion/schemas.ts`), on the
+ * server only. That does not change this module's rule: application code must
+ * import from it with `import type` only, which TypeScript erases, so the
+ * content schema never reaches a page or a browser. If content later moves to
+ * a CMS or any other source this program does not control, parse it with this
+ * schema at that boundary — it is already correct for that use.
  *
  * HOW IT STAYS HONEST
  * -------------------

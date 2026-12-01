@@ -26,13 +26,41 @@ Interactive islands own their local state:
 - `LiveClock`: the only one-second timer; its initial value is deterministic
   for hydration, then it uses the configured timezone.
 - `Collapsible` and `ExpandableExperienceItem`: disclosure state.
-- `TechStackSection`: marquee/category view; `CountUp`: animated statistics.
+- `TechStackDisclosure`: the tech stack's marquee/category toggle and its
+  near-viewport icon loading. Both panels render on the server and are passed
+  in, so their markup is HTML rather than JavaScript. `CountUp`: animated
+  statistics.
 - `ThemeToggle` and the theme provider: theme and URL synchronization.
 - `GithubGraph`: loads the calendar module and data near the viewport.
 - `WaterEffects.client`: navbar shader and deferred illustration shaders.
 
 Do not import `portfolio`, `posts`, `siteMeta`, or `generateMarkdown` into a
 client island. Derive values on the server and pass what the island needs.
+
+## Companion (Mille, off by default)
+
+`app/api/companion/{ask,status}/route.ts` are thin adapters over
+`app/lib/companion/`, which holds the server-only logic for Mille (identity,
+quota, scope guard, retrieval, prompt, and NDJSON streaming). Both routes answer
+404 unless `MILLE_ENABLED` is set, and a production deployment refuses to serve
+while the adapters are the local stand-ins. `zod` is a runtime dependency only
+for this API's request validation; the content schema still runs only at build
+and test time.
+
+The UI lives in `app/components/mille/`. The root layout renders `MilleSlot`
+(a server component) only when `MILLE_ENABLED` is set; static pages evaluate
+that when they are built. The cat and its label are server HTML. The only
+client code loaded up front is `MilleMount`, the trigger button and its
+once-a-session intro (about 1.5 KB on every route, shipped even while the flag
+is off). It imports the dialog with a dynamic `import()` on hover, focus, or
+click, so the dialog, its reducer, and its NDJSON reader form one lazy chunk,
+which the bundle report holds to its own 24 KB budget. FingerprintJS, needed
+only when a visitor without an identity cookie opens the dialog, is a second
+lazy chunk with its own budget. Keep that boundary: anything added to
+`MilleMount` is paid by every page. `MILLE_ENABLED` is declared in
+`turbo.jsonc`'s build environment; Turborepo's strict env mode drops any
+build-time variable that is not. Design, contracts, and open decisions live in
+[`docs/mille/`](docs/mille/README.md).
 
 ## Markdown
 
@@ -120,8 +148,13 @@ CI enforces the bundle report after building: 585 KB for `/` and 650 KB for the
 other tracked routes. The report sums raw JavaScript referenced in generated
 HTML, including conservative preload/legacy references; it is not compressed
 transfer size and excludes later dynamic downloads and RSC/HTML payloads.
-Missing referenced chunks fail rather than count as zero bytes.
+Missing referenced chunks fail rather than count as zero bytes. Two dynamic
+downloads are measured on their own, each found by a marker string: Mille's
+dialog chunk, held to 24 KB, and FingerprintJS, held to 36 KB. The same check
+fails if any client chunk names a server-only secret or holds the server's
+signing prefixes.
 
-The current raw-JavaScript measurements are 584.8 KB for `/`, 564.6 KB for
-`/explore`, and 559.3 KB for `/[slug]`. These values describe a local Next.js
-16.4.0 Turbopack production build; they do not establish production Core Web Vitals.
+The current raw-JavaScript measurements are 584.0 KB for `/`, 566.1 KB for
+`/explore`, and 560.8 KB for `/[slug]`; Mille's dialog is 22.8 KB and
+FingerprintJS 33.7 KB. These values describe a local Next.js 16.4.0 Turbopack
+production build; they do not establish production Core Web Vitals.

@@ -29,6 +29,17 @@ Things that are easy to get wrong here:
 - **`apps/cms` and `apps/dash` are deliberately empty** — a `package.json` and a
   `README.md`, nothing else. They declare no scripts, so `turbo run` skips them.
   Do not scaffold code there speculatively.
+- **Mille ships dark.** `apps/web/app/api/companion/*` and
+  `app/lib/companion/*` answer 404 unless `MILLE_ENABLED` is set, and refuse
+  production while their adapters are local stand-ins. The layout renders the
+  cat (`app/components/mille/`) only when the flag is set at build time. Keep
+  API logic in `app/lib/companion` (routes stay thin), keep content imports in
+  the server-side `MilleSlot`, and keep `MilleMount.client.tsx` tiny: every
+  route pays for it, while the dialog loads lazily. `zod` is a runtime
+  dependency for the API alone. `MILLE_ENABLED` is declared in `turbo.jsonc`'s
+  build `env`: Turborepo runs in strict env mode, so a build-time variable left
+  out of that list never reaches `next build`. Design and open decisions:
+  `docs/mille/`.
 - **Only the root `package.json` has a `version`.** One version covers the whole
   repository. Never add a `version` field to a workspace.
 - **The root `overrides` block exists for `apps/docs`, not the web app.** The

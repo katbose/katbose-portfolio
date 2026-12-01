@@ -11,7 +11,11 @@
       // Wait for dependency packages to build first, so a future shared
       // library is compiled before the app that imports it.
       "dependsOn": ["^build"],
-      "env": ["VERCEL"],
+      // Turborepo runs tasks in strict env mode: a variable missing here never
+      // reaches `next build` and never changes the cache key. Static pages read
+      // MILLE_ENABLED at build time, so without it a flag-on build would quietly
+      // render no cat, or replay a cached flag-off build.
+      "env": ["VERCEL", "MILLE_ENABLED"],
       // Next writes into .next; its cache and dev dirs must stay out of the
       // Turborepo artifact or the cache balloons and replays go stale.
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]

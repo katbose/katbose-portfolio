@@ -17,12 +17,14 @@
  * -----------------------
  * Sizes are raw bytes on disk, not compressed transfer sizes. This conservative
  * metric includes preload and legacy references in HTML; modern browsers skip
- * nomodule scripts. It excludes later dynamic imports and HTML/RSC payloads.
+ * nomodule scripts. It excludes later dynamic imports and HTML/RSC payloads;
+ * the dynamic imports in `LAZY_BUDGETS` are measured on their own.
  * Keep this method stable when comparing with the recorded baseline.
  *
  * USAGE
  *   bun run bundle:report          # print the table
- *   bun run bundle:report --check  # also fail if a budget is exceeded
+ *   bun run bundle:report --check  # also fail on an exceeded budget or on a
+ *                                  # server-only string in a client chunk
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -55,6 +57,47 @@ const ROUTES: Record<string, string> = {
   "/explore": "explore.html",
   "/[slug]": "consumer-design.html",
 };
+
+/**
+ * Code that downloads on intent rather than with any document, so no route
+ * budget sees it. Each entry is found by a string only its chunk contains and
+ * gets its own ceiling, again a little above the measured size.
+ *
+ * Mille's dialog (her plan §62 asks for a separately measured lazy budget)
+ * measured 22.8 KB. `e2e/mille-ui.spec.ts` checks that revealing her downloads
+ * exactly one chunk, so this one chunk is the whole cost. FingerprintJS (plan
+ * §13) measured 33.7 KB; it downloads only for a visitor without an identity
+ * cookie who opens the dialog.
+ */
+const LAZY_BUDGETS: { name: string; marker: string; budgetKb: number }[] = [
+  { name: "Mille dialog", marker: '"mille-question"', budgetKb: 24 },
+  { name: "FingerprintJS", marker: "npm-monitoring", budgetKb: 36 },
+];
+const CHUNKS_DIR = join(NEXT_DIR, "static", "chunks");
+
+/**
+ * Strings only server code may contain (Mille plan §67: no provider key,
+ * Upstash credential, or HMAC secret in a browser bundle): the names of the
+ * secret settings, and the prefixes the server signs cookies and follow-up
+ * tokens under. One in a client chunk means server code was bundled for the
+ * browser. When a secret's value is present in this environment, it is
+ * searched for too, and reported by name only.
+ */
+const SERVER_ONLY_MARKERS = [
+  "MILLE_HMAC_SECRET",
+  "UPSTASH_REDIS_REST_TOKEN",
+  "CLOUDFLARE_AI_GATEWAY_TOKEN",
+  "TURNSTILE_SECRET_KEY",
+  "mille-id.v1.",
+  "mille-ctx.v1.",
+];
+const SECRET_SETTINGS = [
+  "MILLE_HMAC_SECRET",
+  "MILLE_HMAC_SECRET_PREVIOUS",
+  "UPSTASH_REDIS_REST_TOKEN",
+  "CLOUDFLARE_AI_GATEWAY_TOKEN",
+  "TURNSTILE_SECRET_KEY",
+];
 
 interface RouteReport {
   route: string;
@@ -147,13 +190,62 @@ if (home && thoughts) {
 }
 console.log("");
 
+const chunks = [...new Bun.Glob("**/*.js").scanSync({ cwd: CHUNKS_DIR })].map((file) => {
+  const path = join(CHUNKS_DIR, file);
+  return { file, text: readFileSync(path, "utf8"), bytes: Bun.file(path).size };
+});
+console.log("  lazy chunk     chunks     raw JS     budget");
+console.log("  ────────────────────────────────────────────────");
+for (const { name, marker, budgetKb } of LAZY_BUDGETS) {
+  const matching = chunks.filter((chunk) => chunk.text.includes(marker));
+  const bytes = matching.reduce((sum, chunk) => sum + chunk.bytes, 0);
+  // A renamed marker must not turn the budget into a silent pass.
+  if (matching.length === 0)
+    failures.push(`${name}: no chunk contains ${marker}; update its marker`);
+  const size = kb(bytes);
+  const over = size > budgetKb;
+  if (over) failures.push(`${name}: ${size.toFixed(1)} KB exceeds ${budgetKb} KB`);
+  console.log(
+    [
+      `  ${name.padEnd(14)}`,
+      String(matching.length).padStart(4),
+      `${size.toFixed(1).padStart(9)} KB`,
+      `${String(budgetKb).padStart(7)} KB`,
+      over ? "  OVER" : "",
+    ].join(" "),
+  );
+}
+console.log("");
+
+const leaks: string[] = [];
+for (const marker of SERVER_ONLY_MARKERS) {
+  for (const chunk of chunks.filter((c) => c.text.includes(marker))) {
+    leaks.push(`${chunk.file} contains ${marker}`);
+  }
+}
+for (const name of SECRET_SETTINGS) {
+  const value = process.env[name]?.trim();
+  if (!value || value.length < 8) continue;
+  for (const chunk of chunks.filter((c) => c.text.includes(value))) {
+    leaks.push(`${chunk.file} contains the value of ${name}`);
+  }
+}
+console.log(
+  leaks.length === 0
+    ? `  server-only strings in ${chunks.length} client chunks: none`
+    : `  server-only strings in client chunks: ${leaks.length}`,
+);
+console.log("");
+failures.push(...leaks);
+
 if (check && failures.length > 0) {
-  console.error("  client JavaScript budget exceeded:");
+  console.error("  client JavaScript checks failed:");
   for (const f of failures) console.error(`    ${f}`);
   console.error("");
-  console.error("  Either justify the increase and raise the budget in");
-  console.error("  scripts/bundle-report.ts, or move the new code behind a");
-  console.error("  narrower client boundary.");
+  console.error("  For a budget, either justify the increase and raise the budget");
+  console.error("  in scripts/bundle-report.ts, or move the new code behind a");
+  console.error("  narrower client boundary. For a server-only string, keep the");
+  console.error("  module that holds it out of every client component's imports.");
   console.error("");
   process.exit(1);
 }

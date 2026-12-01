@@ -31,7 +31,9 @@
   },
   "css": {
     "parser": {
-      "tailwindDirectives": true
+      "tailwindDirectives": true,
+      // MilleCat.module.css keys its dark palette off the global `.dark` class.
+      "cssModules": true
     }
   },
   "formatter": {

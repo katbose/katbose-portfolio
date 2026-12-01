@@ -1,0 +1,474 @@
+/* Mille's rig: colours, pivots, poses, and motion. Parts are positioned in the
+   SVG's own 160×160 user units (transform-box: view-box). Every mood's pose
+   applies always; the motion only when the visitor has not asked for less. */
+
+.cat {
+  --fur: #8b5cf6;
+  --fur-light: #c4b5fd;
+  --fur-dark: #6d28d9;
+  --inner: #f9a8d4;
+  --ink: #1e1b4b;
+  /* Motion amplitude: 1 on the page, lower while the visitor reads (plan §7). */
+  --motion: 1;
+  overflow: visible;
+}
+
+:global(.dark) .cat {
+  --fur: #a78bfa;
+  --fur-light: #ddd6fe;
+  --fur-dark: #8b5cf6;
+}
+
+.fur {
+  fill: var(--fur);
+}
+.light {
+  fill: var(--fur-light);
+}
+.inner,
+.blush {
+  fill: var(--inner);
+}
+.ink {
+  fill: var(--ink);
+}
+.shine {
+  fill: #fff;
+}
+.nose {
+  fill: #f472b6;
+}
+.shadow {
+  fill: currentColor;
+  opacity: 0.12;
+}
+.mark,
+.mouth,
+.eyesHappy,
+.eyesClosed,
+.whiskers,
+.zzz,
+.tailFur,
+.tailTip {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mark {
+  stroke: var(--fur-dark);
+  stroke-width: 3;
+}
+.mouth,
+.eyesHappy,
+.eyesClosed {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.whiskers {
+  stroke: var(--fur-light);
+  stroke-width: 1.5;
+}
+.tailFur {
+  stroke: var(--fur);
+  stroke-width: 11;
+}
+.tailTip {
+  stroke: var(--fur-light);
+  stroke-width: 11;
+}
+.blush {
+  opacity: 0.45;
+}
+.mouthOpen {
+  fill: #9d174d;
+  opacity: 0;
+}
+.dots {
+  fill: var(--fur-dark);
+}
+.zzz {
+  stroke: var(--fur-dark);
+  stroke-width: 2.5;
+}
+.puzzle {
+  fill: var(--fur-dark);
+  font:
+    700 26px / 1 system-ui,
+    sans-serif;
+}
+.dots,
+.zzz,
+.puzzle,
+.eyesHappy,
+.eyesClosed {
+  opacity: 0;
+}
+
+.figure,
+.head,
+.earLeft,
+.earRight,
+.eyesOpen,
+.mouthOpen,
+.tail {
+  transform-box: view-box;
+}
+.figure {
+  transform-origin: 80px 143px;
+}
+.head {
+  transform-origin: 80px 96px;
+}
+.earLeft {
+  transform-origin: 56px 52px;
+}
+.earRight {
+  transform-origin: 104px 52px;
+}
+.eyesOpen {
+  transform-origin: 80px 63px;
+}
+.mouthOpen {
+  transform-origin: 80px 83px;
+}
+.tail {
+  transform-origin: 104px 138px;
+}
+
+/* Poses: each mood reads as a still image. */
+[data-mood="thinking"] .eyesOpen {
+  translate: 0 -3px;
+}
+[data-mood="thinking"] .dots,
+[data-mood="talking"] .mouthOpen,
+[data-mood="happy"] .eyesHappy,
+[data-mood="confused"] .puzzle,
+[data-mood="sleepy"] .eyesClosed,
+[data-mood="sleepy"] .zzz {
+  opacity: 1;
+}
+[data-mood="talking"] .mouth,
+[data-mood="happy"] .eyesOpen,
+[data-mood="sleepy"] .eyesOpen {
+  opacity: 0;
+}
+[data-mood="happy"] .blush {
+  opacity: 0.9;
+}
+[data-mood="confused"] .head {
+  transform: rotate(-7deg);
+}
+[data-mood="confused"] .earLeft {
+  transform: rotate(-18deg);
+}
+[data-mood="puzzled"] .head {
+  transform: rotate(6deg);
+}
+[data-mood="puzzled"] .earRight {
+  transform: rotate(14deg);
+}
+[data-mood="puzzled"] .eyesOpen {
+  translate: -3px -1px;
+}
+[data-mood="puzzled"] .dots {
+  opacity: 0.5;
+}
+[data-mood="sorry"] .earLeft {
+  --droop: -24deg;
+}
+[data-mood="sorry"] .earRight {
+  --droop: 24deg;
+}
+[data-mood="sorry"] .earLeft,
+[data-mood="sorry"] .earRight {
+  transform: rotate(var(--droop));
+}
+[data-mood="sorry"] .eyesOpen {
+  translate: 0 2px;
+}
+[data-mood="sleepy"] .tail {
+  transform: rotate(40deg);
+}
+
+/* Reactions on the page's trigger (MilleMount): narrowed eyes and a head tilt
+   while a pointer rests on her ("suspicious", plan §6.1), wide eyes while she
+   is pressed ("slight surprise"). */
+@media (hover: hover) {
+  [data-tucked="false"]:hover .eyesOpen {
+    scale: 1 0.6;
+  }
+  [data-tucked="false"]:hover .head {
+    rotate: 4deg;
+  }
+}
+[data-tucked="false"]:active .eyesOpen {
+  scale: 1.15;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .head,
+  .earLeft {
+    transition:
+      transform 0.3s ease,
+      rotate 0.25s ease;
+  }
+  .eyesOpen {
+    transition:
+      translate 0.3s ease,
+      scale 0.25s ease;
+  }
+  .blush {
+    transition: opacity 0.3s;
+  }
+
+  /* Idle: breathing, blinking, a slow tail, an occasional ear twitch. */
+  .figure {
+    animation: breathe 4s ease-in-out infinite;
+  }
+  .eyesOpen {
+    animation: blink 5s infinite;
+  }
+  .tail {
+    animation: swish 3.2s ease-in-out infinite;
+  }
+  .earRight {
+    animation: twitch 7s ease-in-out infinite;
+  }
+
+  /* Tucked past the screen's edge, only the tail moves: one wiggle of about
+     0.8 s every 5 s (plan §5.3). */
+  [data-tucked="true"] .tail {
+    animation: wiggle 5s ease-in-out infinite;
+  }
+  [data-tucked="true"] .figure,
+  [data-tucked="true"] .eyesOpen,
+  [data-tucked="true"] .earRight {
+    animation: none;
+  }
+
+  [data-mood="thinking"] .dots circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dot 1.2s ease-in-out infinite;
+  }
+  [data-mood="thinking"] .dots circle:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  [data-mood="thinking"] .dots circle:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  /* A question arrives: ears perk and eyes widen once ("attentive"). */
+  [data-mood="thinking"] .earLeft {
+    --perk: 10deg;
+    animation: perk 0.5s ease-out;
+  }
+  [data-mood="thinking"] .earRight {
+    --perk: -10deg;
+    animation: perk 0.5s ease-out;
+  }
+  [data-mood="thinking"] .eyesOpen {
+    animation:
+      blink 5s infinite,
+      widen 0.5s ease-out;
+  }
+
+  [data-mood="talking"] .mouthOpen {
+    animation: talk 0.32s ease-in-out infinite alternate;
+  }
+  [data-mood="talking"] .head {
+    animation: bob 0.64s ease-in-out infinite alternate;
+  }
+
+  [data-mood="happy"] .figure {
+    animation:
+      breathe 4s ease-in-out infinite,
+      hop 0.6s ease-out;
+  }
+
+  [data-mood="confused"] .puzzle {
+    animation: float 2.4s ease-in-out infinite;
+  }
+
+  [data-mood="puzzled"] .earRight {
+    animation: none;
+  }
+
+  /* A failure lowers her ears for a moment; most of the way back after. */
+  [data-mood="sorry"] .earLeft,
+  [data-mood="sorry"] .earRight {
+    animation: droop 2.4s ease-in-out both;
+  }
+
+  /* Out of questions: a yawn, the tail curls down, then she dozes. */
+  [data-mood="sleepy"] .figure {
+    animation-duration: 6s;
+  }
+  [data-mood="sleepy"] .mouthOpen {
+    animation: yawn 1.6s ease-in-out;
+  }
+  [data-mood="sleepy"] .tail {
+    animation: curl 1s ease-in-out 1.2s both;
+  }
+  [data-mood="sleepy"] .earRight {
+    animation: none;
+  }
+  [data-mood="sleepy"] .zzz {
+    animation: drift 3s ease-in-out 2.2s infinite backwards;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(calc(1 + 0.015 * var(--motion)), calc(1 - 0.015 * var(--motion)));
+  }
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes swish {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(calc(9deg * var(--motion)));
+  }
+}
+@keyframes wiggle {
+  0%,
+  16%,
+  100% {
+    transform: rotate(0deg);
+  }
+  4% {
+    transform: rotate(14deg);
+  }
+  8% {
+    transform: rotate(-8deg);
+  }
+  12% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes twitch {
+  0%,
+  90%,
+  100% {
+    transform: rotate(0deg);
+  }
+  93% {
+    transform: rotate(calc(-9deg * var(--motion)));
+  }
+  96% {
+    transform: rotate(calc(4deg * var(--motion)));
+  }
+}
+@keyframes dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(calc(-4px * var(--motion)));
+    opacity: 1;
+  }
+}
+@keyframes talk {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes bob {
+  from {
+    transform: rotate(calc(-1.5deg * var(--motion)));
+  }
+  to {
+    transform: rotate(calc(1.5deg * var(--motion)));
+  }
+}
+@keyframes hop {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  40% {
+    translate: 0 calc(-8px * var(--motion));
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 calc(-3px * var(--motion));
+  }
+}
+@keyframes drift {
+  0% {
+    translate: 0 4px;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    translate: 4px -6px;
+    opacity: 0;
+  }
+}
+@keyframes perk {
+  40% {
+    transform: rotate(var(--perk));
+  }
+}
+@keyframes widen {
+  40% {
+    scale: 1.18;
+  }
+}
+@keyframes droop {
+  0% {
+    transform: rotate(0deg);
+  }
+  20%,
+  65% {
+    transform: rotate(var(--droop));
+  }
+  100% {
+    transform: rotate(calc(var(--droop) * 0.35));
+  }
+}
+@keyframes yawn {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  35%,
+  65% {
+    opacity: 1;
+    transform: scale(1.5, 1.9);
+  }
+}
+@keyframes curl {
+  from {
+    transform: rotate(0deg);
+  }
+}
